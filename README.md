@@ -21,3 +21,9 @@ T 类别为 A/Z/H/B/D/M，其中 M 不计为缺陷。图级企业指标看整体
 所有命令前先 `cd /root/autodl-tmp/srtp`。py 脚本需要环境变量，单独运行时先 `source config.sh`。
 
 P2@1280 在 RTX 4090 D 24GB 上 `BATCH_1280=16` 会 OOM，当前默认已改为 **8**。T 面两组 1280 实验必须使用同一 batch。仓库只放脚本和通用配置，不要提交数据、权重、密码或令牌。
+
+### OOM fallback
+- Run `bash smoke.sh --t-only` to retry T without rerunning B. Record peak VRAM separately.
+- The 1280 pair begins at `BATCH_1280=8` by default. When either model hits CUDA OOM, both models are retried at the next lower batch; only a complete same-batch pair reaches the canonical paths. Failed attempts and logs stay under `_attempts`; inspect each manifest for the actual batch.
+- An exhausted or failed run does not prevent independent queue jobs, but the queue exits nonzero and skips the official summary. Completed, verified runs can be reused on the next invocation. Incomplete attempts are retained and restarted in fresh directories instead of implicitly resuming a different batch.
+- The code does not change dataset preparation or schedule GPU work. Wait for a passing T smoke run before the formal queue.
