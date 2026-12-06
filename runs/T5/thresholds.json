@@ -1,0 +1,347 @@
+{
+  "fit_split": "val",
+  "constraint": "NG_in_pred_OK < 0.005",
+  "grid": {
+    "min": 0.01,
+    "max": 0.9,
+    "step": 0.01
+  },
+  "models": {
+    "T_base_1280": {
+      "view": "T",
+      "format": "pt_fp32",
+      "defect_ids": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "artifact_sha256": "633c13f9331f3fd9fec93b68370a4396ab130e82e1a717cbc5d95be8d3fd9a3f",
+      "val_score_sha256": "fca5ab2832b006283c236d54e35df69012cd2093d5d85341a1d9dcf10f231ad5",
+      "methods": {
+        "uniform": {
+          "values": [
+            0.02,
+            0.02,
+            0.02,
+            0.02,
+            0.02
+          ],
+          "feasible_on_val": true
+        },
+        "per_class": {
+          "values": [
+            0.02,
+            0.02,
+            0.02,
+            0.03,
+            0.53
+          ],
+          "feasible_on_val": true
+        },
+        "default": {
+          "values": [
+            0.25,
+            0.25,
+            0.25,
+            0.25,
+            0.25
+          ],
+          "feasible_on_val": null
+        }
+      }
+    },
+    "T_p2_1280": {
+      "view": "T",
+      "format": "pt_fp32",
+      "defect_ids": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "artifact_sha256": "109beaa14734fec8225aaccfa7c853560c2c96561e565b7fd07f5a7b44d6a948",
+      "val_score_sha256": "ed5912feaf906393ca4309e5087de5abff8a4991b4b2e46045573849a75a79a8",
+      "methods": {
+        "uniform": {
+          "values": [
+            0.01,
+            0.01,
+            0.01,
+            0.01,
+            0.01
+          ],
+          "feasible_on_val": true
+        },
+        "per_class": {
+          "values": [
+            0.01,
+            0.01,
+            0.01,
+            0.01,
+            0.01
+          ],
+          "feasible_on_val": true
+        },
+        "default": {
+          "values": [
+            0.25,
+            0.25,
+            0.25,
+            0.25,
+            0.25
+          ],
+          "feasible_on_val": null
+        }
+      }
+    },
+    "T_p2_1280_prune50_ft": {
+      "view": "T",
+      "format": "pt_fp32",
+      "defect_ids": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "artifact_sha256": "944439d2a49a2656169c9f59b39e6151ef14bfb4cdbbba55624cbc484372eb4b",
+      "val_score_sha256": "9469860cffd7d32ef90ba97f532c4e653ee727054cfa02c378ac0839f75ba351",
+      "methods": {
+        "uniform": {
+          "values": [
+            0.01,
+            0.01,
+            0.01,
+            0.01,
+            0.01
+          ],
+          "feasible_on_val": false
+        },
+        "per_class": {
+          "values": [
+            0.02,
+            0.01,
+            0.01,
+            0.02,
+            0.01
+          ],
+          "feasible_on_val": false
+        },
+        "default": {
+          "values": [
+            0.25,
+            0.25,
+            0.25,
+            0.25,
+            0.25
+          ],
+          "feasible_on_val": null
+        }
+      }
+    },
+    "T_p2_1280_prune50_dakd": {
+      "view": "T",
+      "format": "pt_fp32",
+      "defect_ids": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "artifact_sha256": "5b79fc2ad60591a3eb87fbcda4b23945f24f0a2c3e0ea01d13cfcb1129041a47",
+      "val_score_sha256": "dfeaf051a635067a482503179cdcacb26410db98033574ef65259c5a98819b55",
+      "methods": {
+        "uniform": {
+          "values": [
+            0.05,
+            0.05,
+            0.05,
+            0.05,
+            0.05
+          ],
+          "feasible_on_val": false
+        },
+        "per_class": {
+          "values": [
+            0.06,
+            0.05,
+            0.09,
+            0.01,
+            0.62
+          ],
+          "feasible_on_val": false
+        },
+        "default": {
+          "values": [
+            0.25,
+            0.25,
+            0.25,
+            0.25,
+            0.25
+          ],
+          "feasible_on_val": null
+        }
+      }
+    },
+    "B_base_640": {
+      "view": "B",
+      "format": "pt_fp32",
+      "defect_ids": [
+        1,
+        3
+      ],
+      "artifact_sha256": "19ac16ab7c0f2c750847ef2b03f929ce4e1959811a9f3242cb018a0bcf413650",
+      "val_score_sha256": "e4f8b9562742346066bfaa75e5e778031cb535821c097facd73aff749596f21c",
+      "methods": {
+        "uniform": {
+          "values": [
+            0.05,
+            0.05
+          ],
+          "feasible_on_val": false
+        },
+        "per_class": {
+          "values": [
+            0.82,
+            0.05
+          ],
+          "feasible_on_val": false
+        },
+        "default": {
+          "values": [
+            0.25,
+            0.25
+          ],
+          "feasible_on_val": null
+        }
+      }
+    },
+    "F_base_640": {
+      "view": "F",
+      "format": "pt_fp32",
+      "defect_ids": [
+        1,
+        3
+      ],
+      "artifact_sha256": "3697b8b94c771c3dd46d2a687d4ac23b37244ac8701284b7541380c959410d53",
+      "val_score_sha256": "d459891a6e691ac4d7c535f653fa83d17639c727dc2b9dc5e61e39b41834abf6",
+      "methods": {
+        "uniform": {
+          "values": [
+            0.01,
+            0.01
+          ],
+          "feasible_on_val": false
+        },
+        "per_class": {
+          "values": [
+            0.01,
+            0.01
+          ],
+          "feasible_on_val": false
+        },
+        "default": {
+          "values": [
+            0.25,
+            0.25
+          ],
+          "feasible_on_val": null
+        }
+      }
+    },
+    "T_p2_1280_prune50_dakd_trt_fp16": {
+      "view": "T",
+      "format": "trt_fp16",
+      "defect_ids": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "artifact_sha256": "ef29337ae2f5a9f2240bcd44f3b44d4925e29e10ed1511e592095b604dba28a4",
+      "val_score_sha256": "884f86c7a0d21894b86f2fe59c97b6b801d7e76f37c5db213873fa522b65fbce",
+      "methods": {
+        "uniform": {
+          "values": [
+            0.05,
+            0.05,
+            0.05,
+            0.05,
+            0.05
+          ],
+          "feasible_on_val": false
+        },
+        "per_class": {
+          "values": [
+            0.06,
+            0.05,
+            0.09,
+            0.01,
+            0.61
+          ],
+          "feasible_on_val": false
+        },
+        "default": {
+          "values": [
+            0.25,
+            0.25,
+            0.25,
+            0.25,
+            0.25
+          ],
+          "feasible_on_val": null
+        }
+      }
+    },
+    "T_p2_1280_prune50_dakd_trt_int8_train_balanced": {
+      "view": "T",
+      "format": "trt_int8_train_balanced",
+      "defect_ids": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "artifact_sha256": "818db04b2abcb1a02ae40c7ab14317d91bcb96f597cf8931ae0919971a7db05a",
+      "val_score_sha256": "d27f5415372d73573f62f8c2b62cd914ef35058d84a5efaa235aaabda7c7f716",
+      "methods": {
+        "uniform": {
+          "values": [
+            0.01,
+            0.01,
+            0.01,
+            0.01,
+            0.01
+          ],
+          "feasible_on_val": false
+        },
+        "per_class": {
+          "values": [
+            0.01,
+            0.01,
+            0.08,
+            0.01,
+            0.63
+          ],
+          "feasible_on_val": false
+        },
+        "default": {
+          "values": [
+            0.25,
+            0.25,
+            0.25,
+            0.25,
+            0.25
+          ],
+          "feasible_on_val": null
+        }
+      }
+    }
+  }
+}
