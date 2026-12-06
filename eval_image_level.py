@@ -38,10 +38,15 @@ for name in runs:
         cls = [int(l.split()[0]) for l in lf.read_text().splitlines() if l.strip()] if lf.exists() else []
         gt[p.name] = any(is_defect(view, c) for c in cls)
     model = YOLO(str(rd / "weights" / "best.pt"))
+    batch = meta.get("batch", 1)
     maxconf = {}
-    for r in model.predict([str(p) for p in imgs], imgsz=imgsz, conf=min(THRS), stream=True, verbose=False, batch=16):
+    for r in model.predict(
+        str(img_dir), imgsz=imgsz, conf=min(THRS), stream=True, verbose=False, batch=batch,
+    ):
         confs = [float(cf) for c, cf in zip(r.boxes.cls.tolist(), r.boxes.conf.tolist()) if is_defect(view, int(c))]
         maxconf[Path(r.path).name] = max(confs) if confs else 0.0
+    if maxconf.keys() != gt.keys():
+        raise RuntimeError(f"Inference did not cover the exact test split for {name}")
     res = {"name": name, "view": view, "n_test_images": len(imgs), "n_gt_NG": sum(gt.values()), "thresholds": {}}
     for t in THRS:
         TP = sum(1 for k in gt if gt[k] and maxconf[k] >= t); FN = sum(1 for k in gt if gt[k] and maxconf[k] < t)
