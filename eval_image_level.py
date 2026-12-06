@@ -39,6 +39,7 @@ for name in runs:
         gt[p.name] = any(is_defect(view, c) for c in cls)
     model = YOLO(str(rd / "weights" / "best.pt"))
     batch = meta.get("batch", 1)
+    maxconf = {}
     for r in model.predict(
         str(img_dir), imgsz=imgsz, conf=min(THRS), stream=True, verbose=False, batch=batch,
     ):
