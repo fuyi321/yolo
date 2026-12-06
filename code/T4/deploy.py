@@ -26,6 +26,7 @@ MODELS = {
     "F_base_640": ("F", "v1_final"),
 }
 BUILDER_LEVEL = 2
+CALIBRATION_BATCH = 8
 VARIANTS = ("pt_fp32", "pt_fp16", "trt_fp16", "trt_int8_val", "trt_int8_train_balanced")
 
 
@@ -48,14 +49,71 @@ def engine_metadata(path):
         return json.loads(handle.read(length))
 
 
-@contextmanager
-def builder_policy():
-    """Apply one TensorRT tactic search budget to every engine in this matrix."""
-    import tensorrt as trt
+def stack_images(examples):
     import torch
 
+    return torch.stack([example["img"] for example in examples])
+
+
+@contextmanager
+def builder_policy(size, directory, int8):
+    """Use batch 1 for runtime and a separate, batched INT8 calibration profile."""
+    import tensorrt as trt
+    import torch
+    from ultralytics.engine.exporter import Exporter
+
     original = trt.Builder
+    stock_loader = Exporter.get_int8_calibration_dataloader
     previous_threads = torch.get_num_threads()
+    audit = {}
+    dataset = None
+
+    def capture_dataset(exporter, prefix=""):
+        nonlocal dataset
+        loader = stock_loader(exporter, prefix)
+        dataset = loader.dataset
+        return loader
+
+    class BatchedMinMaxCalibrator(trt.IInt8Calibrator):
+        def __init__(self):
+            super().__init__()
+            self.loader = iter(torch.utils.data.DataLoader(
+                dataset, batch_size=CALIBRATION_BATCH, shuffle=False, num_workers=4,
+                prefetch_factor=1, pin_memory=True, collate_fn=stack_images,
+            ))
+            self.images = 0
+            self.batches = 0
+            self.padded = 0
+            self.buffer = None
+
+        def get_algorithm(self):
+            return trt.CalibrationAlgoType.MINMAX_CALIBRATION
+
+        def get_batch_size(self):
+            # The SDK requires 1 here for explicit dynamic shapes. The
+            # separate calibration profile sets the actual input tensor shape.
+            return 1
+
+        def get_batch(self, names):
+            images = next(self.loader, None)
+            if images is None:
+                return None
+            self.images += images.shape[0]
+            self.batches += 1
+            images = images.to("cuda", non_blocking=True)
+            remainder = CALIBRATION_BATCH - images.shape[0]
+            if remainder:
+                self.padded += remainder
+                images = torch.cat((images, images[-1:].expand(remainder, -1, -1, -1)))
+            self.buffer = images.float().div_(255.0).contiguous()
+            torch.cuda.current_stream().synchronize()
+            return [int(self.buffer.data_ptr())]
+
+        def read_calibration_cache(self):
+            return None
+
+        def write_calibration_cache(self, cache):
+            (directory / "checkpoint.cache").write_bytes(cache)
 
     class ConfiguredBuilder:
         def __init__(self, logger):
@@ -67,15 +125,42 @@ def builder_policy():
             print("TRT_BUILDER_LEVEL", config.builder_optimization_level, flush=True)
             return config
 
+        def build_serialized_network(self, network, config):
+            if not int8:
+                return self.builder.build_serialized_network(network, config)
+            profile = self.builder.create_optimization_profile()
+            shape = (CALIBRATION_BATCH, 3, size, size)
+            if network.num_inputs != 1 or network.get_input(0).shape[0] != -1:
+                raise RuntimeError("INT8 calibration requires one dynamic-batch network input")
+            name = network.get_input(0).name
+            profile.set_shape(name, min=shape, opt=shape, max=shape)
+            if not profile or tuple(profile.get_shape(name)[1]) != shape:
+                raise RuntimeError("Failed to configure the separate INT8 calibration input")
+            if not config.set_calibration_profile(profile):
+                raise RuntimeError("TensorRT rejected the separate INT8 calibration profile")
+            calibrator = BatchedMinMaxCalibrator()
+            config.int8_calibrator = calibrator
+            engine = self.builder.build_serialized_network(network, config)
+            if engine is None or calibrator.images != len(dataset):
+                raise RuntimeError(f"INT8 calibration covered {calibrator.images} of {len(dataset)} images")
+            audit.update(
+                images=calibrator.images, profile_batch=CALIBRATION_BATCH,
+                batches=calibrator.batches, padding_repeats=calibrator.padded,
+            )
+            print("TRT_CALIBRATION_AUDIT", json.dumps(audit), flush=True)
+            return engine
+
         def __getattr__(self, name):
             return getattr(self.builder, name)
 
     trt.Builder = ConfiguredBuilder
-    torch.set_num_threads(2)  # The stock calibrator normalizes one image on CPU before each CUDA transfer.
+    Exporter.get_int8_calibration_dataloader = capture_dataset
+    torch.set_num_threads(2)
     try:
-        yield
+        yield audit
     finally:
         trt.Builder = original
+        Exporter.get_int8_calibration_dataloader = stock_loader
         torch.set_num_threads(previous_threads)
 
 
@@ -106,9 +191,9 @@ def artifact_for(source, variant, calibration, size, directory, expected):
         "nms": False, "verbose": False,
     }
     if int8:
-        options.update(data=str(calibration), fraction=1.0)
+        options.update(data=str(calibration), fraction=1.0, dynamic=True)
     start = time.monotonic()
-    with builder_policy():
+    with builder_policy(size, directory, int8) as calibration_audit:
         generated = Path(YOLO(str(staging)).export(**options))
     if generated.resolve() != output.resolve() or not output.is_file():
         raise RuntimeError("Export did not create the expected engine")
@@ -122,6 +207,7 @@ def artifact_for(source, variant, calibration, size, directory, expected):
         "spec": expected,
         "engine_sha256": digest(output),
         "engine_metadata": metadata,
+        "calibration_audit": calibration_audit,
         "build_seconds": round(time.monotonic() - start, 2),
     })
     return output
@@ -221,6 +307,8 @@ def run(args):
         "dataset_yaml_sha256": digest(data),
         "calibration_yaml_sha256": digest(calibration) if args.variant.startswith("trt_int8") else None,
     }
+    if args.variant.startswith("trt_int8"):
+        fingerprint["calibration_batch"] = CALIBRATION_BATCH
     if args.variant == "trt_int8_train_balanced":
         fingerprint["calibration_list_sha256"] = digest(calibration.with_name("calib_images.txt"))
     directory = args.output / "cases" / args.model / args.variant
